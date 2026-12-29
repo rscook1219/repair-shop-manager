@@ -144,6 +144,15 @@ class TicketUpdate(BaseModel):
         "new", "diagnosing", "awaiting_approval", "in_repair", "completed", "cancelled",
     ] | None = None
 
+class TicketUpdate(BaseModel):
+    diagnosis: str | None = None
+    status: Literal[
+        "new", "diagnosing", "awaiting_approval",
+        "in_repair", "completed", "cancelled",
+    ] | None = None
+    repair_approved: bool | None = None
+
+
 @app.patch("/tickets/{ticket_id}")
 def update_ticket(ticket_id: int, changes: TicketUpdate) -> Ticket:
     with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
@@ -154,14 +163,15 @@ def update_ticket(ticket_id: int, changes: TicketUpdate) -> Ticket:
                 status = COALESCE(%(status)s, status),
                 repair_approved = COALESCE(%(repair_approved)s, repair_approved),
                 completed_at = CASE
-                    wHEN %(status)s = 'completed' THEN COALESCE(completed_at, now())
+                    WHEN %(status)s = 'completed' THEN COALESCE(completed_at, now())
                     WHEN %(status)s IS NULL THEN completed_at
                     ELSE NULL
                 END
-                WHERE id = %(ticket_id)s
-                RETURNING id, device_id, problem, diagnosis, status, repair_approved, created_at, completed_at
-                """,
-               {**changes.model_dump(), "ticket_id": ticket_id},
+            WHERE id = %(ticket_id)s
+            RETURNING id, device_id, problem, diagnosis, status,
+                      repair_approved, created_at, completed_at
+            """,
+            {**changes.model_dump(), "ticket_id": ticket_id},
         ).fetchone()
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
