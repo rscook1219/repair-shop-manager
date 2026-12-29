@@ -3,7 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 
 import psycopg
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
@@ -49,7 +49,7 @@ def create_customer(customer: CustomerCreate) -> Customer:
             customer.model_dump(),
         ).fetchone()
 
-@app.get("/customers", status_code=201)
+@app.get("/customers")
 def list_customers() -> list[Customer]:
     with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
         return conn.execute(
@@ -59,4 +59,32 @@ def list_customers() -> list[Customer]:
             ORDER BY name
             """
         ).fetchall()
+    
+class DeviceCreate(BaseModel):
+    customer_id: int
+    type: str = Field(min_length=1)
+    brand: str | None = None
+    model: str | None = None
+    serial_number: str | None = None
+    notes: str | None = None
+
+class Device(DeviceCreate):
+    id: int
+
+@app.post("/devices", status_code=201)
+def create_device(device: DeviceCreate) -> Device:
+    try:
+        with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+            return conn.execute(
+                """
+                INSERT INTO devices
+                    (customer_id, type, brand, model, serial_number, notes)
+                VALUES
+                     (%(customer_id)s, %(type)s, %(brand)s, %(model)s, %(serial_number)s, %(note)s)
+                RETURNING id, customer_id, type, brand, model, serial_number, notes
+                """,
+                device.model_dump(),
+            ).fetchone()
+    except psycopg.errors.ForeignKeyViolation:
+        raise HTTPException(status_code=404, detail="Customer not found")
     
