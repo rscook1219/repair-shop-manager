@@ -80,7 +80,7 @@ def create_device(device: DeviceCreate) -> Device:
                 INSERT INTO devices
                     (customer_id, type, brand, model, serial_number, notes)
                 VALUES
-                     (%(customer_id)s, %(type)s, %(brand)s, %(model)s, %(serial_number)s, %(note)s)
+                     (%(customer_id)s, %(type)s, %(brand)s, %(model)s, %(serial_number)s, %(notes)s)
                 RETURNING id, customer_id, type, brand, model, serial_number, notes
                 """,
                 device.model_dump(),
