@@ -17,7 +17,7 @@ INSERT INTO services (name, price, is_bundle) VALUES
     ('External Drive Setup', 30.00, FALSE),
     ('Cloud Backup Configuration', 40.00, FALSE),
     ('Data Verification', 25.00, FALSE),
-    ('software Install (per application)', 15.00, FALSE),
+    ('Software Install (per application)', 15.00, FALSE),
     ('Email Setup', 20.00, FALSE),
     ('Printer Setup', 25.00, FALSE),
     ('Operating System & Driver Updates', 20.00, FALSE),
