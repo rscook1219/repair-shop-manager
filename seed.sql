@@ -9,7 +9,7 @@ INSERT INTO services (name, price, is_bundle) VALUES
     ('Startup Optimization', 25.00, FALSE),
     ('Software Cleanup', 25.00, FALSE),
     ('Internal Dust Cleaning', 25.00, FALSE),
-    ('Thermal Paste Refresh', 25.00, FALSE),
+    ('Thermal Paste Refresh', 35.00, FALSE),
     ('Browser Safety Cleanup', 20.00, FALSE),
     ('Antivirus Install & Setup', 30.00, FALSE),
     ('Security Hardening', 40.00, FALSE),
@@ -20,8 +20,7 @@ INSERT INTO services (name, price, is_bundle) VALUES
     ('software Install (per application)', 15.00, FALSE),
     ('Email Setup', 20.00, FALSE),
     ('Printer Setup', 25.00, FALSE),
-    ('Operating System Updates', 20.00, FALSE),
-    ('Driver Updatea', 20.00, FALSE),
+    ('Operating System & Driver Updates', 20.00, FALSE),
     ('Protection Bundle', 79.00, TRUE),
     ('Performance Boost', 69.00, TRUE),
     ('Data Safety Bundle', 89.00, TRUE);
