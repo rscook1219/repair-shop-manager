@@ -48,3 +48,15 @@ def create_customer(customer: CustomerCreate) -> Customer:
             """,
             customer.model_dump(),
         ).fetchone()
+
+@app.get("/customers", status_code=201)
+def list_customers() -> list[Customer]:
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+        return conn.execute(
+            """
+            SELECT id, name, phone, email, address, created_at
+            FROM customers
+            ORDER BY name
+            """
+        ).fetchall()
+    
