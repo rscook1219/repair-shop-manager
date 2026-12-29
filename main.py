@@ -6,6 +6,7 @@ import psycopg
 from fastapi import FastAPI, HTTPException
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
+from typing import Literal
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
@@ -87,4 +88,81 @@ def create_device(device: DeviceCreate) -> Device:
             ).fetchone()
     except psycopg.errors.ForeignKeyViolation:
         raise HTTPException(status_code=404, detail="Customer not found")
-    
+
+@app.get("/devices")
+def list_devices() -> list[Device]:
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+        return conn.execute(
+            """
+            SELECT id, customer_id, type, brand, model, serial_number, notes
+            FROM devices
+            ORDER BY id
+            """
+        ).fetchall()
+
+class TicketCreate(BaseModel):
+    device_id: int
+    problem: str = Field(min_length=1)
+
+class Ticket(TicketCreate):
+    id: int
+    diagnosis: str | None
+    status: str
+    repair_approved: bool
+    created_at: datetime
+    completed_at: datetime | None
+
+@app.post("/tickets", status_code=201)
+def create_ticket(ticket: TicketCreate) -> Ticket:
+    try:
+        with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+            return conn.execute(
+                """
+                INSERT INTO tickets (device_id, problem)
+                VALUES (%(device_id)s, %(problem)s)
+                RETURNING id, device_id, problem, diagnosis, status, repair_approved, created_at, completed_at
+                """,
+                ticket.model_dump(), 
+            ).fetchone()
+    except psycopg.errors.ForeignKeyViolation:
+        raise HTTPException(status_code=404, detail="Device not found")
+
+@app.get("/tickets")
+def list_tickets() -> list[Ticket]:
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+        return conn.execute(
+            """
+            SELECT id, device_id, problem, diagnosis, status, repair_approved, created_at, completed_at
+            FROM tickets
+            ORDER BY id
+            """
+        ).fetchall()
+
+class TicketUpdate(BaseModel):
+    diagnosis: str | None = None
+    status: Literal[
+        "new", "diagnosing", "awaiting_approval", "in_repair", "completed", "cancelled",
+    ] | None = None
+
+@app.patch("/tickets/{ticket_id}")
+def update_ticket(ticket_id: int, changes: TicketUpdate) -> Ticket:
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+        ticket = conn.execute(
+            """
+            UPDATE tickets
+            SET diagnosis = COALESCE(%(diagnosis)s, diagnosis),
+                status = COALESCE(%(status)s, status),
+                repair_approved = COALESCE(%(repair_approved)s, repair_approved),
+                completed_at = CASE
+                    wHEN %(status)s = 'completed' THEN COALESCE(completed_at, now())
+                    WHEN %(status)s IS NULL THEN completed_at
+                    ELSE NULL
+                END
+                WHERE id = %(ticket_id)s
+                RETURNING id, device_id, problem, diagnosis, status, repair_approved, created_at, completed_at
+                """,
+               {**changes.model_dump(), "ticket_id": ticket_id},
+        ).fetchone()
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    return ticket
