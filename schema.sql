@@ -27,5 +27,21 @@ CREATE TABLE tickets (
            CHECK (status IN ('new', 'diagnosing', 'awaiting_approval', 'in_repair', 'completed', 'cancelled')),
            repair_approved BOOLEAN NOT NULL DEFAULT FALSE,
            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-           completed_at TIMESTAMPTZ,
+           completed_at TIMESTAMPTZ
+);
+CREATE TABLE services (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    price NUMERIC(10,2) NOT NULL CHECK (price >= 0),
+    is_bundle BOOLEAN NOT NULL DEFAULt FALSE,
+    active BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE TABLE ticket_items (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ticket_id INTEGER NOT NULL REFERENCES tickets(id),
+    service_id INTEGER REFERENCES services(id),
+    description TEXT,
+    quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
+    unit_price NUMERIC(10,2) NOT NULL CHECK (unit_price >= 0),
+    CHECK (service_id IS NOT NULL OR description IS NOT NULL)
 );
