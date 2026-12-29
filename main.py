@@ -176,3 +176,40 @@ def update_ticket(ticket_id: int, changes: TicketUpdate) -> Ticket:
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
     return ticket
+
+class TicketItemCreate(BaseModel):
+    service_id: int | None = None
+    description: str | None = Field(default=None, min_length=1)
+    quantity: int = Field(default=1, gt=0)
+    unit_price: Decimal | None = Field(default=None, ge=0)
+
+
+class TicketItem(TicketItemCreate):
+    id: int
+    ticket_id: int
+    unit_price: Decimal
+
+
+@app.post("/tickets/{ticket_id}/items", status_code=201)
+def add_ticket_item(ticket_id: int, item: TicketItemCreate) -> TicketItem:
+    try:
+        with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+            return conn.execute(
+                """
+                INSERT INTO ticket_items
+                    (ticket_id, service_id, description, quantity, unit_price)
+                VALUES
+                    (%(ticket_id)s, %(service_id)s, %(description)s, %(quantity)s,
+                     COALESCE(%(unit_price)s,
+                              (SELECT price FROM services WHERE id = %(service_id)s)))
+                RETURNING id, ticket_id, service_id, description, quantity, unit_price
+                """,
+                {**item.model_dump(), "ticket_id": ticket_id},
+            ).fetchone()
+    except psycopg.errors.ForeignKeyViolation:
+        raise HTTPException(status_code=404, detail="Ticket or service not found")
+    except (psycopg.errors.NotNullViolation, psycopg.errors.CheckViolation):
+        raise HTTPException(
+            status_code=422,
+            detail="Send a valid service_id, or a description and unit_price",
+        )
