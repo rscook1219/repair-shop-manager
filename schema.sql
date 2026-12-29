@@ -45,3 +45,11 @@ CREATE TABLE ticket_items (
     unit_price NUMERIC(10,2) NOT NULL CHECK (unit_price >= 0),
     CHECK (service_id IS NOT NULL OR description IS NOT NULL)
 );
+CREATE TABLE invoices (
+id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ticket_id INTEGER NOT NULL UNIQUE REFERENCES tickets(id),
+invoice_number TEXT NOT NULL UNIQUE,
+total NUMERIC(10,2) NOT NULL CHECK (total >= 0),
+issued_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+paid_at TIMESTAMPTZ
+);
